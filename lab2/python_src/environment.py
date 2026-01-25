@@ -50,12 +50,15 @@ class State:
       }""" % (str(self.turned_on), str(self.robot_position), str(self.robot_orientation), str(self.dirts_positions))
 
   def __hash__(self):
-    # TODO: modify as needed
-   return 1
+    return hash((self.turned_on, self.robot_position, self.robot_orientation, frozenset(self.dirts_positions)))
 
   def __eq__(self, o):
-    # TODO: modify as needed
-    return self is o
+    if not isinstance(o, State):
+      return False
+    return (self.turned_on == o.turned_on and
+            self.robot_position == o.robot_position and
+            self.robot_orientation == o.robot_orientation and
+            set(self.dirts_positions) == set(o.dirts_positions))
 
 ############## 
 
