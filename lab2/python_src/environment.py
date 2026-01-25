@@ -1,5 +1,4 @@
 from enum import IntEnum
-import math
 import random
 import itertools
 
@@ -47,10 +46,18 @@ class State:
       robot_position: %s
       robot_orientation: %s
       dirts_positions: %s
-      }""" % (str(self.turned_on), str(self.robot_position), str(self.robot_orientation), str(self.dirts_positions))
+      }""" % (str(self.turned_on), 
+              str(self.robot_position), 
+              str(self.robot_orientation), 
+              str(self.dirts_positions))
 
   def __hash__(self):
-    return hash((self.turned_on, self.robot_position, self.robot_orientation, frozenset(self.dirts_positions)))
+    return hash((
+        self.turned_on,
+        self.robot_position,
+        self.robot_orientation,
+        frozenset(self.dirts_positions)
+    ))
 
   def __eq__(self, o):
     if not isinstance(o, State):
@@ -78,7 +85,10 @@ class Environment:
     # That is, the starting position, orientation and position of the dirty cells should be (somewhat) random.
     # for example as shown here:
     # generate all possible positions
-    all_positions = list(itertools.product(range(1, self._width+1), range(1, self._height+1)))
+    all_positions = list(itertools.product(
+      range(1, self._width+1), 
+      range(1, self._height+1)
+      ))
     # randomly choose a home location
     home = random.choice(all_positions)
     # randomly choose locations for dirt
