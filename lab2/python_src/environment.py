@@ -204,18 +204,8 @@ class Environment:
 
 def expected_number_of_states(width, height, nb_dirts):
   
-  
   total_positions = width * height
-
-  if nb_dirts <= total_positions // 2:
-    # Sum of combinations C(n,k) for smaller nb_dirts
-    dirt_combinations = sum(math.comb(total_positions, k) for k in range(nb_dirts + 1))
-  else:
-    # For large nb_dirts, to save computation, use the complementary count
-    dirt_combinations = 2 ** total_positions
+  dirt_states = min(2 ** total_positions, 2 ** nb_dirts * total_positions)
   
-  # Total upper bound
-  upper_bound = 2 * total_positions * 4 * dirt_combinations
-
-
-  return upper_bound
+  return total_positions * 4 * dirt_states
+ 
