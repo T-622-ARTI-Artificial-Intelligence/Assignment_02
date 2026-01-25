@@ -1,4 +1,5 @@
 from enum import IntEnum
+import math
 import random
 import itertools
 
@@ -25,7 +26,7 @@ class State:
   # Note, that you do not necessarily have to use this class if you find a
   # different data structure more useful as state representation.
 
-  # TODO: add other attributes that store necessary information about a state of the environment
+  # DONE: add other attributes that store necessary information about a state of the environment
   #       Only information that can change over time should be kept here.
   turned_on = False
   robot_position = (0, 0)
@@ -40,8 +41,13 @@ class State:
     return
 
   def __str__(self):
-    # TODO: modify as needed
-    return "State(%s)" % (str(self.turned_on),)
+    # DONE: modify as needed
+    return """State {
+      turned_on: %s
+      robot_position: %s
+      robot_orientation: %s
+      dirts_positions: %s
+      }""" % (str(self.turned_on), str(self.robot_position), str(self.robot_orientation), str(self.dirts_positions))
 
   def __hash__(self):
     # TODO: modify as needed
@@ -51,21 +57,21 @@ class State:
     # TODO: modify as needed
     return self is o
 
-##############
+############## 
 
 class Environment:
-  # TODO: add other attributes that store necessary information about the environment
+  # DONE: add other attributes that store necessary information about the environment
   #       Information that is independent of the state of the environment should be here.
   _width = 0
   _height = 0
   _home = None
-  _dirts = [] # NOTE think if better keep positions here and check with bools or remove dirty spots directly in the state
+  _dirts = [] 
   _orientation = Orientation.NORTH
   
   def __init__(self, width, height, nb_dirts):
     self._width = width
     self._height = height
-    # TODO: randomly initialize an environment of the given size
+    # DONE: randomly initialize an environment of the given size
     # That is, the starting position, orientation and position of the dirty cells should be (somewhat) random.
     # for example as shown here:
     # generate all possible positions
@@ -101,7 +107,6 @@ class Environment:
     
   def get_legal_actions(self, state):
     actions = []
-    # TODO: check conditions to avoid useless actions
     if not state.turned_on:
       actions.append("TURN_ON")
     else:
@@ -119,13 +124,33 @@ class Environment:
 
   def get_next_state(self, state, action):
     if action == "TURN_ON":
-      return State(turned_on=True, *state)
+      return State(
+        turned_on=True,
+        position=state.robot_position,
+        orientation=state.robot_orientation,
+        dirts_positions=state.dirts_positions
+      )
     elif action == "TURN_OFF":
-      return State(turned_on=False, *state)
+      return State(
+        turned_on=False,
+        position=state.robot_position,
+        orientation=state.robot_orientation,
+        dirts_positions=state.dirts_positions
+      )
     elif action == "TURN_LEFT":
-      return State(orientation=state.robot_orientation - 1, *state)
+      return State(
+        turned_on=state.turned_on,
+        position=state.robot_position,
+        orientation=state.robot_orientation - 1,
+        dirts_positions=state.dirts_positions
+      )
     elif action == "TURN_RIGHT":
-      return State(orientation=state.robot_orientation + 1, *state)
+      return State(
+        turned_on=state.turned_on,
+        position=state.robot_position,
+        orientation=state.robot_orientation + 1,
+        dirts_positions=state.dirts_positions
+      )
     elif action == "GO":
       next_position = state.robot_position
       if state.robot_orientation == Orientation.NORTH:
@@ -136,20 +161,36 @@ class Environment:
         next_position = (state.robot_position[0], state.robot_position[1] - 1)
       elif state.robot_orientation == Orientation.WEST:
         next_position = (state.robot_position[0] - 1, state.robot_position[1])
-      return State(position=next_position ,*state)
+      return State(
+        turned_on=state.turned_on,
+        position=next_position,
+        orientation=state.robot_orientation,
+        dirts_positions=state.dirts_positions
+      )
     elif action == "SUCK":
       new_dirts = state.dirts_positions.copy()
       new_dirts.remove(state.robot_position)
-      return State(dirts_positions=new_dirts, *state)
+      return State(
+        turned_on=state.turned_on,
+        position=state.robot_position,
+        orientation=state.robot_orientation,
+        dirts_positions=new_dirts
+      )
     else:
       raise Exception("Unknown action %s" % str(action))
 
   def get_cost(self, state, action):
-    # TODO: return correct cost of each action
+    
+    if action == "TURN_OFF" and len(state.dirts_positions) > 0:
+      return 1 + 50 * len(state.dirts_positions) 
+    if action == "TURN_OFF" and state.robot_position != self._home:
+      return 100 + 50 * len(state.dirts_positions)
+    if action == "SUCK" and state.robot_position not in state.dirts_positions:
+      return 5
+        
     return 1
 
   def is_goal_state(self, state):
-    # TODO: correctly implement the goal test
     is_home = state.robot_position == self._home
     is_all_clean = len(state.dirts_positions) == 0
     is_off = not state.turned_on
@@ -159,5 +200,19 @@ class Environment:
 ##############
 
 def expected_number_of_states(width, height, nb_dirts):
-  # TODO: return a reasonable upper bound on number of possible states
-  return 2
+  
+  
+  total_positions = width * height
+
+  if nb_dirts <= total_positions // 2:
+    # Sum of combinations C(n,k) for smaller nb_dirts
+    dirt_combinations = sum(math.comb(total_positions, k) for k in range(nb_dirts + 1))
+  else:
+    # For large nb_dirts, to save computation, use the complementary count
+    dirt_combinations = 2 ** total_positions
+  
+  # Total upper bound
+  upper_bound = 2 * total_positions * 4 * dirt_combinations
+
+
+  return upper_bound
