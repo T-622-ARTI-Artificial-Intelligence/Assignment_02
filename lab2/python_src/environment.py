@@ -124,21 +124,23 @@ class Environment:
                             str(state.robot_orientation))
 
     def get_legal_actions(self, state):
-        """Returns a list of valid actions for the current state config"""
         actions = []
         if not state.turned_on:
             actions.append("TURN_ON")
-            return actions  # returns immediately
-
-        actions.append("TURN_OFF")  # always allowed, just has different costs
-
-        actions.append("SUCK")  # always allowed, just has different costs
-
-        # should only be possible when next position is inside the grid (avoid bumping in walls)
-        if not self.is_wall_in_front(state):
-            actions.append("GO")
-        actions.append("TURN_LEFT")
-        actions.append("TURN_RIGHT")
+        else:
+            # should be only possible when agent has returned home
+            if self._home == state.robot_position: 
+                actions.append("TURN_OFF")
+            
+            # should be only possible if there is dirt in the current position
+            if state.robot_position in state.dirts_positions: 
+                actions.append("SUCK")
+                
+            # should be only possible when next position is inside the grid (avoid bumping in walls)
+            if not self.is_wall_in_front(state): 
+                actions.append("GO")
+            actions.append("TURN_LEFT")
+            actions.append("TURN_RIGHT")
         return actions
 
     def get_next_state(self, state, action):
